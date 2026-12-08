@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { Inter, Space_Grotesk } from "next/font/google";
+import { BoutonHaut } from "@/components/BoutonHaut";
+import "./globals.css";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+});
+
+export const metadata: Metadata = {
+  title: "Tezuka DB — Bibliographie & suivi de collection",
+  description:
+    "Base de référence des œuvres d'Osamu Tezuka publiées en France et au Japon : mangas, recueils, intégrales, essais et artbooks.",
+};
+
+const SCRIPT_THEME = `(() => {
+  try {
+    const t = localStorage.getItem("tezuka-db:theme");
+    if (t === "clair" || t === "sombre") document.documentElement.dataset.theme = t;
+  } catch {}
+})();`;
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="fr"
+      suppressHydrationWarning
+      className={`${inter.variable} ${spaceGrotesk.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_THEME }} />
+      </head>
+      <body className="min-h-dvh font-sans antialiased">
+        {children}
+        <BoutonHaut />
+      </body>
+    </html>
+  );
+}
