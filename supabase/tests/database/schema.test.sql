@@ -7,16 +7,16 @@ select has_table('tezuka', 'objets', 'table tezuka.objets');
 select has_table('tezuka', 'profils', 'table tezuka.profils');
 select has_table('tezuka', 'possessions', 'table tezuka.possessions');
 select has_table('tezuka', 'souhaits', 'table tezuka.souhaits');
-select is((select count(*)::int from tezuka.objets), 110, '110 œuvres initiales d''Osamu Tezuka (65 France + 45 Japon)');
+select is((select count(*)::int from tezuka.objets), 454, '454 tomes et éditions d''Osamu Tezuka (249 France + 205 Japon)');
 select is(
   (select count(*)::int from tezuka.objets where marche = 'FR'),
-  65,
-  '65 éditions françaises d''Osamu Tezuka'
+  249,
+  '249 tomes et éditions françaises d''Osamu Tezuka'
 );
 select is(
   (select count(*)::int from tezuka.objets where marche = 'JAP'),
-  45,
-  '45 éditions japonaises d''Osamu Tezuka'
+  205,
+  '205 tomes et éditions japonaises d''Osamu Tezuka'
 );
 select is(
   (select public from storage.buckets where id = 'tezuka-visuels'),
@@ -96,7 +96,7 @@ select throws_ok(
 -- Un visiteur voit le catalogue public mais ne peut pas lire les possessions ni les souhaits.
 set local role anon;
 set local request.jwt.claims = '{"role": "anon"}';
-select is((select count(*)::int from tezuka.objets), 111, 'un visiteur lit le catalogue public');
+select is((select count(*)::int from tezuka.objets), 455, 'un visiteur lit le catalogue public');
 select throws_ok(
   $$select * from tezuka.possessions$$,
   '42501', null, 'un visiteur n''a aucun accès à tezuka.possessions'
