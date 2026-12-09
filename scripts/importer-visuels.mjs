@@ -62,6 +62,32 @@ async function resoudreConfigSupabase() {
   return { url, secretKey };
 }
 
+async function rognerMargesBlanches(octets) {
+  try {
+    const avant = await sharp(octets).metadata();
+    const rogne = await sharp(octets)
+      .flatten({ background: "#ffffff" })
+      .trim({ background: "#ffffff", threshold: 28 })
+      .toBuffer();
+    const apres = await sharp(rogne).metadata();
+    if (
+      avant.width &&
+      avant.height &&
+      apres.width &&
+      apres.height &&
+      apres.width >= 140 &&
+      apres.height >= 180 &&
+      apres.width >= avant.width * 0.4 &&
+      apres.height >= avant.height * 0.5
+    ) {
+      return rogne;
+    }
+  } catch {
+    // keep original
+  }
+  return octets;
+}
+
 async function telechargerVisuel(slug, source) {
   let dernierErreur = "aucune source";
   for (let essai = 1; essai <= 3; essai++) {
@@ -74,7 +100,8 @@ async function telechargerVisuel(slug, source) {
       if (essai < 3) await pause(1000 * essai);
       continue;
     }
-    const octets = Buffer.from(await res.arrayBuffer());
+    const octetsBruts = Buffer.from(await res.arrayBuffer());
+    const octets = await rognerMargesBlanches(octetsBruts);
     const meta = await sharp(octets)
       .metadata()
       .catch(() => null);
@@ -120,6 +147,25 @@ async function ecrireEnBase(forcer) {
     .order("annee", { ascending: true, nullsFirst: false })
     .order("slug");
   if (error) throw new Error(`Lecture objets impossible : ${error.message}`);
+
+  if (forcer) {
+    const aNettoyer = (objets ?? []).filter(
+      (o) => !SOURCES[o.slug] && o.image_path,
+    );
+    for (const objet of aNettoyer) {
+      const { error: errNettoyage } = await supabase
+        .from("objets")
+        .update({ image_path: null, updated_at: new Date().toISOString() })
+        .eq("id", objet.id);
+      if (errNettoyage) {
+        console.error(
+          `Erreur nettoyage ${objet.slug} : ${errNettoyage.message}`,
+        );
+      } else {
+        console.log(`Nettoyé (hors catalogue) : ${objet.slug}`);
+      }
+    }
+  }
 
   const cibles = (objets ?? []).filter(
     (o) => SOURCES[o.slug] && (forcer || !o.image_path),
